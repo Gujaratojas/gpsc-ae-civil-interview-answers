@@ -152,6 +152,12 @@ test('technical questions starting with chatter-like words are kept', () => {
   assert.match(r[0].question, /^Fine aggregate/);
 });
 
+test('leading Okay/Alright does not drop short real questions', () => {
+  const r = splitQuestions('Board Member 1: Okay, tell me about prestressed concrete losses\nBoard Member 2: Alright. Okay, thank you\nBoard Member 1: Okay,');
+  assert.strictEqual(r.length, 1);
+  assert.match(r[0].question, /prestressed concrete losses/);
+});
+
 test('server: BUSY 503 when concurrency cap is reached', async () => {
   const f = await fake((i, body, res) => { setTimeout(() => reply(res, okFor(body)), 300); });
   const saved = {};

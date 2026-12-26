@@ -195,7 +195,11 @@ const CHATTER = /^(?:thank|thanks|okay|alright|all right|you may|you can go|plea
 
 function isChatter(q) {
   if (/[?？]/.test(q)) return false;
-  return q.split(/\s+/).length < 2 || (CHATTER.test(q) && q.split(/\s+/).length < 8);
+  if (q.split(/\s+/).length < 2) return true;
+  // Strip leading discourse markers ("Okay,", "Alright.") so a short real question after one is kept.
+  const r = q.replace(/^(?:(?:okay|ok|alright|all right)\b[\s,.!:;\-–—]*)+/i, '').trim();
+  if (!r) return true;
+  return CHATTER.test(r) && r.split(/\s+/).length < 8;
 }
 const NUMBERED = /^\s*(?:Q\.?\s*)?\d+\s*[.)]\s+(.*)$/i;
 
