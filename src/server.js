@@ -4,13 +4,38 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadEnv } = require('./env');
 const { AppError } = require('./errors');
-const { extractText, splitQuestions } = require('./parser');
+const { extractText, analyzeQuestions, MAX_QUESTIONS } = require('./parser');
 const { parseMultipart, getBoundary } = require('./multipart');
 const { generateAnswers } = require('./llm');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MAX_TEXT_CHARS = 50000;
 const ALLOWED_EXT = new Set(['.txt', '.pdf', '.docx']);
+
+// Abuse protection for the paid LLM endpoint (in memory, per process).
+const hits = new Map(); // ip -> [timestamps]
+let active = 0;
+
+function envInt(name, dflt) {
+  const n = Number(process.env[name]);
+  return n > 0 ? n : dflt;
+}
+
+function checkRate(ip) {
+  const now = Date.now();
+  const windowMs = 60000;
+  const list = (hits.get(ip) || []).filter((t) => now - t < windowMs);
+  if (list.length >= envInt('RATE_LIMIT_PER_MIN', 10)) {
+    hits.set(ip, list);
+    throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Please wait a minute. / ઘણી વિનંતીઓ. એક મિનિટ રાહ જુઓ.');
+  }
+  list.push(now);
+  hits.set(ip, list);
+  if (hits.size > 5000) {
+    for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k);
+  }
+}
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -59,6 +84,19 @@ function tooLarge() {
 }
 
 async function handleAnalyze(req, res) {
+  checkRate(req.socket.remoteAddress || 'unknown');
+  if (active >= envInt('MAX_CONCURRENT', 3)) {
+    throw new AppError(503, 'BUSY', 'Server is busy. Try again shortly. / સર્વર વ્યસ્ત છે. થોડી વારમાં ફરી પ્રયાસ કરો.');
+  }
+  active++;
+  try {
+    await analyze(req, res);
+  } finally {
+    active--;
+  }
+}
+
+async function analyze(req, res) {
   const ctype = String(req.headers['content-type'] || '');
   const limit = maxUploadBytes();
   let text;
@@ -95,12 +133,23 @@ async function handleAnalyze(req, res) {
     throw new AppError(400, 'EMPTY', 'Input is empty. / ઇનપુટ ખાલી છે.');
   }
   if (text.length > MAX_TEXT_CHARS) throw tooLarge();
-  const found = splitQuestions(text);
+  const { questions: found, truncated } = analyzeQuestions(text);
   if (found.length === 0) {
     throw new AppError(400, 'NO_QUESTIONS', 'No questions were detected in the transcript. / ટ્રાન્સ્ક્રિપ્ટમાં કોઈ પ્રશ્ન મળ્યો નથી.');
   }
-  const answers = await generateAnswers(found);
+  const ac = new AbortController();
+  const onClose = () => { if (!res.writableFinished) ac.abort(); };
+  res.on('close', onClose);
+  let answers;
+  try {
+    answers = await generateAnswers(found, process.env, { signal: ac.signal });
+  } finally {
+    res.off('close', onClose);
+  }
+  if (ac.signal.aborted) return;
   sendJson(res, 200, {
+    truncated,
+    maxQuestions: MAX_QUESTIONS,
     questions: found.map((q, i) => ({
       question: q.question,
       candidateAnswer: q.candidateAnswer,
@@ -151,7 +200,8 @@ function createServer() {
 if (require.main === module) {
   loadEnv();
   const port = Number(process.env.PORT) || 3000;
-  createServer().listen(port, () => console.log(`Listening on http://localhost:${port}`));
+  const host = process.env.HOST || '127.0.0.1';
+  createServer().listen(port, host, () => console.log(`Listening on http://${host}:${port}`));
 }
 
-module.exports = { createServer, handler };
+module.exports = { createServer, handler, resetLimits: () => { hits.clear(); } };

@@ -22,6 +22,7 @@
   function setFile(f) {
     showError('');
     if (!f) { selectedFile = null; fileName.textContent = ''; return; }
+    selectedFile = null; fileName.textContent = '';
     if (EXTS.indexOf(extOf(f.name)) < 0) {
       showError('Unsupported file type. Use .txt, .docx or .pdf. / અસમર્થિત ફાઇલ પ્રકાર.');
       return;
@@ -79,6 +80,7 @@
         return;
       }
       render((data && data.questions) || []);
+      if (data && data.truncated) showError('Only the first ' + data.maxQuestions + ' questions were analyzed. / ફક્ત પ્રથમ ' + data.maxQuestions + ' પ્રશ્નોનું વિશ્લેષણ થયું.');
     } catch (e) {
       showError('Network error. Please try again. / નેટવર્ક ભૂલ. ફરી પ્રયાસ કરો.');
     } finally {

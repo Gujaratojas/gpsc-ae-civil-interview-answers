@@ -12,13 +12,13 @@ Rules:
 - For HR or personal questions (introduction, strengths, why GPSC, hobbies, etc.) give a natural sample answer in Gujarati, and set category to "HR".
 - If a candidateAnswer is provided, add a brief feedback paragraph at the end of idealAnswer starting with "પ્રતિભાવ:" noting what was good and what to improve.
 - Use category "Technical" for engineering questions, "HR" for personal questions, otherwise "General".
-- Output ONLY a strict JSON array, with no markdown fences and no extra text. One object per input question, in the same order:
-[{"question": "...", "idealAnswer": "...", "category": "Technical|HR|General"}]`;
+- Output ONLY a strict JSON array, with no markdown fences and no extra text. One object per input question, in the same order. Copy each input "id" into the output object:
+[{"id": 0, "question": "...", "idealAnswer": "...", "category": "Technical|HR|General"}]`;
 
 function buildUserPrompt(questions) {
   return (
     'Questions (JSON):\n' +
-    JSON.stringify(questions.map((q) => ({ question: q.question, candidateAnswer: q.candidateAnswer || '' })))
+    JSON.stringify(questions.map((q, i) => ({ id: i, question: q.question, candidateAnswer: q.candidateAnswer || '' })))
   );
 }
 

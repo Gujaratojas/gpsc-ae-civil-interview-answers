@@ -8,6 +8,7 @@ const { makeDocx, multipartBody } = require('./helpers');
 
 process.env.LLM_MOCK = '1';
 process.env.MAX_UPLOAD_MB = '1';
+process.env.RATE_LIMIT_PER_MIN = '1000';
 
 let server, base;
 test.before(async () => {

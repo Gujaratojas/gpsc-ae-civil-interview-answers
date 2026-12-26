@@ -4,6 +4,15 @@ const path = require('node:path');
 const { AppError } = require('./errors');
 
 const MAX_QUESTIONS = 40;
+const MAX_INFLATED = 10 * 1024 * 1024;
+
+function tooBig() {
+  return new AppError(413, 'TOO_LARGE', 'File content is too large once decompressed. / ફાઇલની સામગ્રી ખૂબ મોટી છે.');
+}
+
+function isLimit(e) {
+  return e && e.code === 'ERR_BUFFER_TOO_LARGE';
+}
 const PASTE_HINT =
   'Please paste the transcript text or upload a .txt or .docx file. / ' +
   'કૃપા કરીને ટ્રાન્સ્ક્રિપ્ટનો લખાણ પેસ્ટ કરો અથવા .txt અથવા .docx ફાઇલ અપલોડ કરો.';
@@ -48,7 +57,7 @@ function readZipEntry(buf, wanted) {
       const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
       const data = buf.slice(start, start + csize);
       if (method === 0) return Buffer.from(data);
-      if (method === 8) return zlib.inflateRawSync(data);
+      if (method === 8) return zlib.inflateRawSync(data, { maxOutputLength: MAX_INFLATED });
       throw new Error('unsupported compression');
     }
     p += 46 + nameLen + extraLen + commentLen;
@@ -62,7 +71,8 @@ function extractDocx(buf) {
     const entry = readZipEntry(buf, 'word/document.xml');
     if (!entry) throw new Error('missing document.xml');
     xml = entry.toString('utf8');
-  } catch {
+  } catch (e) {
+    if (isLimit(e)) throw tooBig();
     throw new AppError(400, 'BAD_DOCX', 'Could not read this .docx file. / આ .docx ફાઇલ વાંચી શકાઈ નથી. ' + PASTE_HINT);
   }
   const paras = xml.split(/<\/w:p>/);
@@ -120,6 +130,7 @@ function extractPdf(buf) {
   const re = /stream\r?\n/g;
   let m;
   const chunks = [];
+  let total = 0;
   while ((m = re.exec(latin))) {
     const start = m.index + m[0].length;
     const end = latin.indexOf('endstream', start);
@@ -127,9 +138,16 @@ function extractPdf(buf) {
     const raw = buf.slice(start, end);
     re.lastIndex = end;
     let content;
-    try { content = zlib.inflateSync(raw); } catch {
-      try { content = zlib.inflateSync(raw.slice(0, Math.max(0, raw.length - 1))); } catch { content = raw; }
+    const opts = { maxOutputLength: MAX_INFLATED };
+    try { content = zlib.inflateSync(raw, opts); } catch (e) {
+      if (isLimit(e)) throw tooBig();
+      try { content = zlib.inflateSync(raw.slice(0, Math.max(0, raw.length - 1)), opts); } catch (e2) {
+        if (isLimit(e2)) throw tooBig();
+        content = raw;
+      }
     }
+    total += content.length;
+    if (total > MAX_INFLATED) throw tooBig();
     const s = content.toString('latin1');
     if (!/\b(Tj|TJ)\b/.test(s)) continue;
     const tok = /\[((?:\\[\s\S]|[^\]\\])*)\]\s*TJ|(\((?:\\[\s\S]|[^\\)])*\)|<[0-9A-Fa-f\s]*>)\s*(?:Tj|'|")|\bET\b/g;
@@ -171,14 +189,21 @@ function extractText(buffer, filename) {
 
 // ---------- public: splitQuestions ----------
 const Q_LABEL = /^\s*(?:board(?:\s*member)?|member|chair(?:man|person)?|panel(?:ist)?|interviewer|question|q|પ્રશ્ન|બોર્ડ|સભ્ય|અધ્યક્ષ|ચેરમેન)\s*\d*\s*[:：\-–—]\s*(.*)$/i;
-const A_LABEL = /^\s*(?:candidate|answer|ans|a|ઉમેદવાર|જવાબ|ઉત્તર)\s*\d*\s*[:：\-–—]\s*(.*)$/i;
+const A_LABEL = /^\s*(?:(?:candidate|answer|ans|ઉમેદવાર|જવાબ|ઉત્તર)\s*\d*\s*[:：\-–—]|a\s*\d*\s*[:：])\s*(.*)$/i;
+// Interviewer pleasantries that carry no question (only checked when there is no question mark).
+const CHATTER = /^(?:thank|thanks|ok\b|okay|fine\b|good\b|alright|all right|you may|you can go|please (?:sit|take|go)|sit down|welcome|that'?s all|that is all|best of luck|આભાર|ધન્યવાદ|બેસો|તમે જઈ શકો)/i;
+
+function isChatter(q) {
+  if (/[?？]/.test(q)) return false;
+  return q.split(/\s+/).length < 2 || CHATTER.test(q);
+}
 const NUMBERED = /^\s*(?:Q\.?\s*)?\d+\s*[.)]\s+(.*)$/i;
 
 function clean(s) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-function splitQuestions(text) {
+function analyzeQuestions(text) {
   const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
   const hasLabels = lines.some((l) => Q_LABEL.test(l));
   const items = [];
@@ -227,10 +252,15 @@ function splitQuestions(text) {
     const key = question.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
+    if (hasLabels && isChatter(question)) continue;
+    if (out.length >= MAX_QUESTIONS) return { questions: out, truncated: true };
     out.push({ question, candidateAnswer: clean(it.candidateAnswer) });
-    if (out.length >= MAX_QUESTIONS) break;
   }
-  return out;
+  return { questions: out, truncated: false };
 }
 
-module.exports = { extractText, splitQuestions, readZipEntry, MAX_QUESTIONS };
+function splitQuestions(text) {
+  return analyzeQuestions(text).questions;
+}
+
+module.exports = { extractText, splitQuestions, analyzeQuestions, readZipEntry, MAX_QUESTIONS };
