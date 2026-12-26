@@ -1,0 +1,37 @@
+:root { --accent: #1a5fb4; --border: #d0d7de; --bg: #f6f8fa; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: #1f2328;
+  font-family: "Noto Sans Gujarati", "Nirmala UI", "Shruti", "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.8; font-size: 17px;
+}
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; line-height: 1.5; margin: 8px 0; }
+.muted { color: #656d76; font-size: 0.9rem; }
+.input-panel { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.drop { border: 2px dashed var(--border); border-radius: 8px; padding: 16px; text-align: center; cursor: pointer; margin-bottom: 12px; }
+.drop.over, .drop:focus { border-color: var(--accent); background: #eef4fc; outline: none; }
+.drop p { margin: 4px 0; }
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+textarea { width: 100%; font: inherit; line-height: 1.7; padding: 8px; border: 1px solid var(--border); border-radius: 6px; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button { font: inherit; padding: 8px 16px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; cursor: pointer; }
+button.secondary { background: #fff; color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+.loading { color: var(--accent); }
+.error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 6px; padding: 8px 12px; }
+.toolbar { margin: 16px 0; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin: 12px 0; break-inside: avoid; }
+.card h2 { font-size: 1.1rem; margin: 4px 0 8px; }
+.card h3 { font-size: 0.95rem; margin: 12px 0 2px; color: #444; }
+.badge { display: inline-block; background: #eef4fc; color: var(--accent); border-radius: 12px; padding: 0 10px; font-size: 0.85rem; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.card button { margin-top: 8px; padding: 4px 12px; }
+footer { margin: 24px 0; }
+@media (max-width: 600px) { body { font-size: 16px; } main { padding: 8px; } }
+@media print {
+  body { background: #fff; font-size: 12pt; }
+  .no-print { display: none !important; }
+  .card { border: 1px solid #999; }
+  .card button { display: none; }
+}

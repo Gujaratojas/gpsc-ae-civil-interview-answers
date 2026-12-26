@@ -1,1 +1,50 @@
-<!doctype html><meta charset="utf-8"><title>GPSC AE Civil</title><p>Loading...</p>
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPSC AE Civil: Interview Answer Helper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <header class="no-print">
+    <h1>GPSC AE Civil: ઇન્ટરવ્યૂ જવાબ સહાયક</h1>
+    <p>Upload an interview transcript (.txt, .docx, .pdf) or paste the text. / ઇન્ટરવ્યૂ ટ્રાન્સ્ક્રિપ્ટ અપલોડ કરો અથવા લખાણ પેસ્ટ કરો.</p>
+  </header>
+
+  <section class="no-print input-panel">
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose or drop a file">
+      <p>Drag and drop a file here, or click to choose. / ફાઇલ અહીં ખેંચો અથવા ક્લિક કરો.</p>
+      <p id="fileName" class="muted"></p>
+      <input id="file" type="file" accept=".txt,.pdf,.docx" hidden>
+    </div>
+    <label for="text">Or paste text / અથવા લખાણ પેસ્ટ કરો</label>
+    <textarea id="text" rows="8" placeholder="Q1. ..."></textarea>
+    <div class="row">
+      <button id="analyze" type="button">Analyze / વિશ્લેષણ કરો</button>
+      <button id="clear" type="button" class="secondary">Clear / સાફ કરો</button>
+    </div>
+    <p id="loading" class="loading" role="status" hidden>Analyzing, this may take a minute... / વિશ્લેષણ ચાલુ છે, થોડી રાહ જુઓ...</p>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section id="results-wrap" hidden>
+    <div class="no-print row toolbar">
+      <button id="copyAll" type="button" class="secondary">Copy all / બધું કૉપિ કરો</button>
+      <button id="download" type="button" class="secondary">Download .txt</button>
+      <button id="print" type="button" class="secondary">Print / PDF</button>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <footer class="no-print muted">
+    AI-generated answers can contain mistakes. Verify against IS codes and standard textbooks. / AI જવાબોમાં ભૂલ હોઈ શકે છે; IS કોડ અને પાઠ્યપુસ્તકો સાથે ચકાસો.
+  </footer>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
