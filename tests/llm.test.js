@@ -146,6 +146,35 @@ test('chatter is not billed as questions; "A-frame" is not an answer label', () 
   assert.match(r[0].candidateAnswer, /A-frame/);
 });
 
+test('technical questions starting with chatter-like words are kept', () => {
+  const r = splitQuestions('Board Member 1: Fine aggregate - explain its grading.\nBoard Member 2: Good curing practices, describe them\nBoard: Ok');
+  assert.strictEqual(r.length, 2);
+  assert.match(r[0].question, /^Fine aggregate/);
+});
+
+test('server: BUSY 503 when concurrency cap is reached', async () => {
+  const f = await fake((i, body, res) => { setTimeout(() => reply(res, okFor(body)), 300); });
+  const saved = {};
+  for (const [k, v] of Object.entries({ ...f.env, MAX_CONCURRENT: '1', LLM_MOCK: '' })) { saved[k] = process.env[k]; process.env[k] = v; }
+  resetLimits();
+  const server = createServer();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const post = () => fetch(`http://127.0.0.1:${server.address().port}/api/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'What is RCC?' }) });
+  try {
+    const first = post();
+    await new Promise((r) => setTimeout(r, 100));
+    const second = await post();
+    assert.strictEqual(second.status, 503);
+    assert.strictEqual((await second.json()).code, 'BUSY');
+    assert.strictEqual((await first).status, 200);
+  } finally {
+    server.close();
+    f.close();
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    resetLimits();
+  }
+});
+
 test('truncation is reported', () => {
   const many = Array.from({ length: 45 }, (_, i) => `What is item ${i}?`).join('\n');
   const r = analyzeQuestions(many);

@@ -29,7 +29,7 @@ Settings are read from the environment, or from `.env` (loaded by a small built-
 | `LLM_TIMEOUT_MS` | `60000` | Timeout for each call to the LLM provider, in milliseconds. |
 | `LLM_DEADLINE_MS` | `180000` | Overall time limit for one analyze request, in milliseconds. |
 | `HOST` | `127.0.0.1` | Address to bind. Set `0.0.0.0` only behind your own authentication or proxy. |
-| `RATE_LIMIT_PER_MIN` | `10` | Maximum analyze requests per client IP per minute (HTTP 429 `RATE_LIMITED`). |
+| `RATE_LIMIT_PER_MIN` | `10` | Maximum analyze requests per client IP per minute (HTTP 429 `RATE_LIMITED`). Counted before validation, so malformed or busy (503) requests also use a slot. |
 | `MAX_CONCURRENT` | `3` | Maximum analyze requests running at once (HTTP 503 `BUSY`). |
 
 The endpoint spends your LLM API key and has no login. Do not expose it publicly without authentication in front of it (for example a reverse proxy with basic auth). The rate limit is per process and keyed on the socket address, so behind a proxy all users share one bucket.

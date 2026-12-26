@@ -191,11 +191,11 @@ function extractText(buffer, filename) {
 const Q_LABEL = /^\s*(?:board(?:\s*member)?|member|chair(?:man|person)?|panel(?:ist)?|interviewer|question|q|પ્રશ્ન|બોર્ડ|સભ્ય|અધ્યક્ષ|ચેરમેન)\s*\d*\s*[:：\-–—]\s*(.*)$/i;
 const A_LABEL = /^\s*(?:(?:candidate|answer|ans|ઉમેદવાર|જવાબ|ઉત્તર)\s*\d*\s*[:：\-–—]|a\s*\d*\s*[:：])\s*(.*)$/i;
 // Interviewer pleasantries that carry no question (only checked when there is no question mark).
-const CHATTER = /^(?:thank|thanks|ok\b|okay|fine\b|good\b|alright|all right|you may|you can go|please (?:sit|take|go)|sit down|welcome|that'?s all|that is all|best of luck|આભાર|ધન્યવાદ|બેસો|તમે જઈ શકો)/i;
+const CHATTER = /^(?:thank|thanks|okay|alright|all right|you may|you can go|please (?:sit|take|go)|sit down|welcome|that'?s all|that is all|best of luck|આભાર|ધન્યવાદ|બેસો|તમે જઈ શકો)/i;
 
 function isChatter(q) {
   if (/[?？]/.test(q)) return false;
-  return q.split(/\s+/).length < 2 || CHATTER.test(q);
+  return q.split(/\s+/).length < 2 || (CHATTER.test(q) && q.split(/\s+/).length < 8);
 }
 const NUMBERED = /^\s*(?:Q\.?\s*)?\d+\s*[.)]\s+(.*)$/i;
 
