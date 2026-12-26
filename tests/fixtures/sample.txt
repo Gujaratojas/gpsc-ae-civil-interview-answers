@@ -1,0 +1,6 @@
+Board: Tell me about yourself.
+Candidate: I am a civil engineer from Ahmedabad.
+Board: What is the slump test and what does it measure?
+Candidate: It measures workability of concrete.
+Member: M25 concrete નો અર્થ શું થાય?
+Candidate: 25 MPa characteristic strength.
